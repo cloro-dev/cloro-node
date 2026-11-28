@@ -23,6 +23,17 @@ export interface BingAiModeParams extends EngineParams {
   include?: { markdown?: boolean; html?: boolean };
 }
 
+/**
+ * Parameters for Meta AI. `prompt` has a maximum of 10,000 characters. Meta AI
+ * is not available in CN and RU.
+ */
+export interface MetaAiParams extends EngineParams {
+  /** Two-letter US state code, for example `"CA"`. Use only with `country: "US"`. */
+  state?: string;
+  /** Set `markdown` or `html` to `true` to get these formats. */
+  include?: { markdown?: boolean; html?: boolean };
+}
+
 /** Parameters for Google Search (SERP). */
 export interface GoogleParams {
   query: string;
@@ -107,6 +118,11 @@ export class MonitorResource {
   /** Monitor Bing AI Mode. `POST /v1/monitor/bing/aimode`. */
   bingAimode(params: BingAiModeParams): Promise<any> {
     return this.run("/v1/monitor/bing/aimode", params);
+  }
+
+  /** Monitor Meta AI. `POST /v1/monitor/meta-ai`. */
+  metaAi(params: MetaAiParams): Promise<any> {
+    return this.run("/v1/monitor/meta-ai", params);
   }
 
   // -- Google Search (query-based) ------------------------------------

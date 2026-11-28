@@ -121,7 +121,7 @@ function envApiKey(): string | undefined {
  * Client for the cloro API.
  *
  * One API for Google Search, Bing Search and every AI answer engine (ChatGPT,
- * Gemini, AI Overview, AI Mode, Bing AI Mode). Real-time, structured JSON.
+ * Gemini, AI Overview, AI Mode, Bing AI Mode, Meta AI). Real-time, structured JSON.
  *
  * @example
  * ```ts
