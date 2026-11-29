@@ -94,10 +94,13 @@ export class AsyncTasksResource {
 
   /** Enqueue a single task. `POST /v1/async/task`. */
   async create(params: CreateTaskParams): Promise<AsyncTask> {
+    const body = toRequest(params);
     const resp = await this.client.request({
       method: "POST",
       path: "/v1/async/task",
-      body: toRequest(params),
+      body,
+      // With a key, the server does not create a second task on a retry.
+      idempotent: body.idempotencyKey !== undefined,
     });
     return taskFromSummary(resp.task);
   }
@@ -114,6 +117,8 @@ export class AsyncTasksResource {
       method: "POST",
       path: "/v1/async/task/batch",
       body,
+      // The batch is safe to send again only if each task has a key.
+      idempotent: body.length > 0 && body.every((t) => t.idempotencyKey !== undefined),
     });
     return resp.results ?? [];
   }

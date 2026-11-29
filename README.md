@@ -192,10 +192,17 @@ Valid `taskType` values: `CHATGPT`, `GEMINI`, `AIMODE`, `BING_AIMODE`, `GOOGLE`,
 const client = new Cloro({
   apiKey: "sk_live_...",
   baseUrl: "https://api.cloro.dev", // override if needed
-  timeout: 300_000, // per-request milliseconds (the default)
+  timeout: 320_000, // per-request milliseconds (the default)
   maxRetries: 2, // timeouts, connection errors, 429/5xx
 });
 ```
+
+A request that can charge credits twice is retried only when the server cannot
+have run it. A `client.monitor.*` call, or an async task without an
+`idempotencyKey`, is retried when the connection did not open, and on a 429,
+500 or 503. It is not retried after a timeout, a dropped connection, a 502 or a
+504, because the server can complete the first request and charge for it. Use
+the async queue with an `idempotencyKey` if you want retries in those cases.
 
 ## Error handling
 
@@ -232,7 +239,8 @@ await client.countries("chatgpt");
 await client.countries("bing_aimode"); // countries for Bing AI Mode
 await client.countries("bing"); // countries for Bing Search
 await client.countries("meta_ai"); // countries for Meta AI
-await client.states(); // US states for location targeting (Google, Bing AI Mode, Meta AI)
+await client.states(); // US states for the `state` field (ChatGPT, Gemini, Bing AI Mode, Meta AI)
+await client.states("US"); // the same, with the country given
 ```
 
 ## Links

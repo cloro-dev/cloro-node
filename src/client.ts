@@ -17,7 +17,9 @@ import { MonitorResource } from "./resources/monitor.js";
 import { VERSION } from "./version.js";
 
 const DEFAULT_BASE_URL = "https://api.cloro.dev";
-const DEFAULT_TIMEOUT = 300_000; // ms; a sync request can run for several minutes
+// The server stops a sync request after 5 minutes. The extra 20 seconds let
+// the client get that response before its own timeout starts.
+const DEFAULT_TIMEOUT = 320_000; // ms
 const DEFAULT_MAX_RETRIES = 2;
 
 type StatusErrorCtor = new (message: string, options?: APIStatusErrorInit) => APIStatusError;
@@ -43,6 +45,26 @@ const STATUS_MAP: Record<number, StatusErrorCtor> = {
 // Status codes that are safe to retry with backoff.
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 
+// The subset that is safe to retry for a request that is not idempotent.
+// The server charges credits only for a 200, so a 429, 500 or 503 from the
+// API did not charge. A 502 or 504 comes from a gateway, and the API can
+// still complete the request and charge for it after the gateway responds.
+const RETRY_STATUS_NOT_IDEMPOTENT = new Set([429, 500, 503]);
+
+// Error codes from Node's fetch that mean the connection did not open, so the
+// server did not get the request.
+const NOT_SENT_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+function wasNotSent(err: unknown): boolean {
+  const cause = err instanceof Error ? (err as { cause?: { code?: unknown } }).cause : undefined;
+  return typeof cause?.code === "string" && NOT_SENT_CODES.has(cause.code);
+}
+
 /** A `fetch`-compatible function. Inject one for testing or a custom transport. */
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -51,9 +73,17 @@ export interface CloroOptions {
   apiKey?: string;
   /** Override the API base URL (default `https://api.cloro.dev`). */
   baseUrl?: string;
-  /** Per-request timeout in milliseconds (default 300000). */
+  /** Per-request timeout in milliseconds (default 320000). */
   timeout?: number;
-  /** Retries for timeouts, connection errors, and 429/5xx (default 2). */
+  /**
+   * Retries for timeouts, connection errors, and 429/5xx (default 2).
+   *
+   * A request that is not idempotent (`client.monitor.*`, or an async task
+   * without an `idempotencyKey`) is retried only when the server cannot have
+   * run it: a connection that did not open, a 429, a 500 or a 503. The client
+   * does not retry it after a timeout, because the server can complete the
+   * first request and charge for it.
+   */
   maxRetries?: number;
   /** Inject a `fetch` implementation (custom transport, testing). */
   fetch?: FetchLike;
@@ -64,6 +94,11 @@ export interface RequestOptions {
   path: string;
   body?: unknown;
   query?: Record<string, string | undefined>;
+  /**
+   * Whether the request is safe to send again after it possibly reached the
+   * server. Defaults to `true` for GET and to `false` for all other methods.
+   */
+  idempotent?: boolean;
 }
 
 /** Exponential backoff: 500ms, 1s, 2s, ... capped at 8s. */
@@ -185,9 +220,14 @@ export class Cloro {
     });
   }
 
-  /** List supported US states (for location-targeted Google requests). */
-  states(): Promise<unknown> {
-    return this.request({ method: "GET", path: "/v1/states" });
+  /**
+   * List the states that `country` supports for the `state` field.
+   *
+   * The `state` field is available on ChatGPT, Gemini, Bing AI Mode and Meta AI
+   * requests. A country without state targeting returns an empty list.
+   */
+  states(country = "US"): Promise<unknown> {
+    return this.request({ method: "GET", path: "/v1/states", query: { country } });
   }
 
   // -- transport --------------------------------------------------------
@@ -203,6 +243,8 @@ export class Cloro {
 
   async request(options: RequestOptions): Promise<any> {
     const { method, path, body, query } = options;
+    const idempotent = options.idempotent ?? method.toUpperCase() === "GET";
+    const retryStatus = idempotent ? RETRY_STATUS : RETRY_STATUS_NOT_IDEMPOTENT;
 
     let url = `${this.baseUrl}${path}`;
     if (query) {
@@ -228,7 +270,7 @@ export class Cloro {
         });
       } catch (err) {
         const aborted = err instanceof Error && err.name === "AbortError";
-        if (attempt < this.maxRetries) {
+        if ((idempotent || wasNotSent(err)) && attempt < this.maxRetries) {
           attempt += 1;
           await sleep(backoff(attempt));
           continue;
@@ -240,7 +282,7 @@ export class Cloro {
       }
 
       if (response.status >= 400) {
-        if (RETRY_STATUS.has(response.status) && attempt < this.maxRetries) {
+        if (retryStatus.has(response.status) && attempt < this.maxRetries) {
           attempt += 1;
           const retryAfter = parseRetryAfter(response);
           await sleep(retryAfter ?? backoff(attempt));

@@ -1,10 +1,13 @@
 // Unit tests — no network; all HTTP is served by an injected fetch mock.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  APIConnectionError,
+  APITimeoutError,
   AuthenticationError,
   BadRequestError,
   Cloro,
   CloroError,
+  InternalServerError,
   RateLimitError,
   TaskFailedError,
   TaskTimeoutError,
@@ -331,5 +334,122 @@ describe("async task queue", () => {
     expect(results).toHaveLength(2);
     expect(results[0].task.id).toBe("t-1");
     expect(results[1].error.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("states", () => {
+  it("sends the country, US by default", async () => {
+    const urls: string[] = [];
+    const client = makeClient((url) => {
+      urls.push(url);
+      return json(200, [{ code: "CA", name: "California" }]);
+    });
+    expect(await client.states()).toEqual([{ code: "CA", name: "California" }]);
+    await client.states("GB");
+    expect(urls).toEqual([
+      "https://api.cloro.dev/v1/states?country=US",
+      "https://api.cloro.dev/v1/states?country=GB",
+    ]);
+  });
+});
+
+// The retry tests use maxRetries: 1, so a retry waits one 500 ms backoff.
+describe("retries", () => {
+  type Outcome = number | "timeout" | "refused" | "reset";
+
+  function fail(outcome: Exclude<Outcome, number>): Error {
+    if (outcome === "timeout") {
+      const err = new Error("This operation was aborted");
+      err.name = "AbortError";
+      return err;
+    }
+    const code = outcome === "refused" ? "ECONNREFUSED" : "ECONNRESET";
+    return Object.assign(new TypeError("fetch failed"), { cause: { code } });
+  }
+
+  /** A client whose fetch gives each outcome in turn; the last one repeats. */
+  function clientWith(...outcomes: Outcome[]): { client: Cloro; calls: () => number } {
+    let n = 0;
+    const client = makeClient(
+      () => {
+        const outcome = outcomes[Math.min(n, outcomes.length - 1)];
+        n += 1;
+        if (typeof outcome === "number") return json(outcome, { success: outcome === 200 });
+        throw fail(outcome);
+      },
+      { maxRetries: 1 },
+    );
+    return { client, calls: () => n };
+  }
+
+  const chatgpt = (client: Cloro) => client.monitor.chatgpt({ prompt: "x", country: "US" });
+
+  it("does not retry a monitor request that timed out", async () => {
+    const { client, calls } = clientWith("timeout", 200);
+    await expect(chatgpt(client)).rejects.toBeInstanceOf(APITimeoutError);
+    expect(calls()).toBe(1);
+  });
+
+  it("does not retry a monitor request after the connection opened", async () => {
+    const { client, calls } = clientWith("reset", 200);
+    await expect(chatgpt(client)).rejects.toBeInstanceOf(APIConnectionError);
+    expect(calls()).toBe(1);
+  });
+
+  it("retries a monitor request when the connection did not open", async () => {
+    const { client, calls } = clientWith("refused", 200);
+    expect((await chatgpt(client)).success).toBe(true);
+    expect(calls()).toBe(2);
+  });
+
+  it.each([502, 504])("does not retry a monitor request on a gateway %i", async (status) => {
+    const { client, calls } = clientWith(status, 200);
+    await expect(chatgpt(client)).rejects.toBeInstanceOf(InternalServerError);
+    expect(calls()).toBe(1);
+  });
+
+  it.each([500, 503])("retries a monitor request on %i", async (status) => {
+    const { client, calls } = clientWith(status, 200);
+    expect((await chatgpt(client)).success).toBe(true);
+    expect(calls()).toBe(2);
+  });
+
+  it.each(["timeout", 502] as const)("retries a GET on %s", async (outcome) => {
+    const { client, calls } = clientWith(outcome, 200);
+    await client.countries();
+    expect(calls()).toBe(2);
+  });
+
+  it("retries a timed-out async create only with an idempotency key", async () => {
+    const task = { taskType: "CHATGPT" as const, payload: { prompt: "x", country: "US" } };
+
+    let c = clientWith("timeout");
+    await expect(c.client.asyncTasks.create(task)).rejects.toBeInstanceOf(APITimeoutError);
+    expect(c.calls()).toBe(1);
+
+    c = clientWith("timeout");
+    await expect(
+      c.client.asyncTasks.create({ ...task, idempotencyKey: "k-1" }),
+    ).rejects.toBeInstanceOf(APITimeoutError);
+    expect(c.calls()).toBe(2);
+  });
+
+  it("retries a timed-out batch only when every task has a key", async () => {
+    const task = { taskType: "CHATGPT" as const, payload: { prompt: "x", country: "US" } };
+
+    let c = clientWith("timeout");
+    await expect(
+      c.client.asyncTasks.createBatch([{ ...task, idempotencyKey: "k-1" }, task]),
+    ).rejects.toBeInstanceOf(APITimeoutError);
+    expect(c.calls()).toBe(1);
+
+    c = clientWith("timeout");
+    await expect(
+      c.client.asyncTasks.createBatch([
+        { ...task, idempotencyKey: "k-1" },
+        { ...task, idempotencyKey: "k-2" },
+      ]),
+    ).rejects.toBeInstanceOf(APITimeoutError);
+    expect(c.calls()).toBe(2);
   });
 });
