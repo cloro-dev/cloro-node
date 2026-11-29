@@ -156,7 +156,7 @@ function envApiKey(): string | undefined {
  * Client for the cloro API.
  *
  * One API for Google Search, Bing Search and every AI answer engine (ChatGPT,
- * Gemini, AI Overview, AI Mode, Bing AI Mode). Real-time, structured JSON.
+ * Gemini, AI Overview, AI Mode, Bing AI Mode, Meta AI). Real-time, structured JSON.
  *
  * @example
  * ```ts
@@ -223,7 +223,7 @@ export class Cloro {
   /**
    * List the states that `country` supports for the `state` field.
    *
-   * The `state` field is available on ChatGPT, Gemini and Bing AI Mode
+   * The `state` field is available on ChatGPT, Gemini, Bing AI Mode and Meta AI
    * requests. A country without state targeting returns an empty list.
    */
   states(country = "US"): Promise<unknown> {

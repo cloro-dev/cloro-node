@@ -115,6 +115,31 @@ describe("Cloro client", () => {
     });
   });
 
+  it("sends monitor.metaAi to the Meta AI endpoint", async () => {
+    const seen: Record<string, unknown> = {};
+    const client = makeClient((url, init) => {
+      seen.url = url;
+      seen.body = JSON.parse(init.body as string);
+      return json(200, { success: true, result: { text: "hi", sources: [], citationPills: [] } });
+    });
+
+    const res = await client.monitor.metaAi({
+      prompt: "hello",
+      country: "US",
+      state: "CA",
+      include: { markdown: true, html: true },
+    });
+
+    expect(res.result.citationPills).toEqual([]);
+    expect(seen.url).toBe("https://api.cloro.dev/v1/monitor/meta-ai");
+    expect(seen.body).toEqual({
+      prompt: "hello",
+      country: "US",
+      state: "CA",
+      include: { markdown: true, html: true },
+    });
+  });
+
   it("sends monitor.bing to the Bing Search endpoint", async () => {
     const seen: Record<string, unknown> = {};
     const client = makeClient((url, init) => {
@@ -233,6 +258,20 @@ describe("async task queue", () => {
     });
     expect(body.taskType).toBe("BING_AIMODE");
     expect(task.taskType).toBe("BING_AIMODE");
+  });
+
+  it("create sends the META_AI task type", async () => {
+    let body: Record<string, unknown> = {};
+    const client = makeClient((_url, init) => {
+      body = JSON.parse(init.body as string);
+      return json(200, { success: true, task: { id: "t-4", taskType: "META_AI", status: "QUEUED" } });
+    });
+    const task = await client.asyncTasks.create({
+      taskType: "META_AI",
+      payload: { prompt: "x", country: "US" },
+    });
+    expect(body.taskType).toBe("META_AI");
+    expect(task.taskType).toBe("META_AI");
   });
 
   it("create sends the BING task type", async () => {

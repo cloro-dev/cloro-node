@@ -1,9 +1,9 @@
 # cloro TypeScript / Node SDK
 
 The official JS SDK for [**cloro**](https://cloro.dev), for TypeScript and Node.
-cloro is the API for AI answers. It returns real-time, structured JSON from eight
+cloro is the API for AI answers. It returns real-time, structured JSON from nine
 engines: ChatGPT, Google Search, Google News, Google AI Overview, Google AI Mode,
-Gemini, Bing Search and Bing AI Mode (Copilot Search in Bing).
+Gemini, Bing Search, Bing AI Mode (Copilot Search in Bing) and Meta AI.
 
 cloro also has an official Python SDK,
 [`cloro` on PyPI](https://pypi.org/project/cloro/), and a hosted
@@ -71,6 +71,7 @@ await client.monitor.chatgpt({ prompt: "...", country: "US" });
 await client.monitor.gemini({ prompt: "...", country: "US" });
 await client.monitor.aimode({ prompt: "...", country: "US" }); // Google AI Mode
 await client.monitor.bingAimode({ prompt: "...", country: "US" }); // Bing AI Mode
+await client.monitor.metaAi({ prompt: "...", country: "US" }); // Meta AI
 
 await client.monitor.google({ query: "best crm", country: "US", pages: 1 });
 await client.monitor.googleNews({ query: "acme corp", country: "US" });
@@ -93,6 +94,25 @@ const bing = await client.monitor.bingAimode({
   include: { markdown: true },
 });
 for (const pill of bing.result.citationPills) {
+  console.log(pill.position, pill.domain, pill.url);
+}
+```
+
+Meta AI takes a `prompt` of up to 10,000 characters and accepts only
+`include: { markdown, html }`. The `html` value is a URL to the page that Meta AI
+shows. You can also set `state` to a two-letter US state code (only with
+`country: "US"`). The result has `text`, `sources`, and `citationPills`. Meta AI
+is not available in CN and RU. Meta AI answers without a login, and it gives no
+answer to some product prompts (for example "best X"). Those requests fail, and
+a retry does not help.
+
+```ts
+const meta = await client.monitor.metaAi({
+  prompt: "which crm do small agencies use most?",
+  country: "US",
+  include: { markdown: true },
+});
+for (const pill of meta.result.citationPills) {
   console.log(pill.position, pill.domain, pill.url);
 }
 ```
@@ -164,7 +184,7 @@ await client.asyncTasks.status(); // queued / processing counts, concurrency usa
 ```
 
 Valid `taskType` values: `CHATGPT`, `GEMINI`, `AIMODE`, `BING_AIMODE`, `GOOGLE`,
-`GOOGLE_NEWS`, `BING`.
+`GOOGLE_NEWS`, `BING`, `META_AI`.
 
 ## Configuration
 
@@ -218,7 +238,8 @@ await client.countries(); // supported countries
 await client.countries("chatgpt");
 await client.countries("bing_aimode"); // countries for Bing AI Mode
 await client.countries("bing"); // countries for Bing Search
-await client.states(); // US states for the `state` field (ChatGPT, Gemini, Bing AI Mode)
+await client.countries("meta_ai"); // countries for Meta AI
+await client.states(); // US states for the `state` field (ChatGPT, Gemini, Bing AI Mode, Meta AI)
 await client.states("US"); // the same, with the country given
 ```
 

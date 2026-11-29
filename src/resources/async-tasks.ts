@@ -17,7 +17,8 @@ export type TaskType =
   | "BING_AIMODE"
   | "GOOGLE"
   | "GOOGLE_NEWS"
-  | "BING";
+  | "BING"
+  | "META_AI";
 
 /** A handle to a queued task. Returned by {@link AsyncTasksResource.create}. */
 export interface AsyncTask {
@@ -31,7 +32,7 @@ export interface AsyncTask {
 }
 
 export interface CreateTaskParams {
-  /** One of CHATGPT, GEMINI, AIMODE, BING_AIMODE, GOOGLE, GOOGLE_NEWS, BING. */
+  /** One of CHATGPT, GEMINI, AIMODE, BING_AIMODE, GOOGLE, GOOGLE_NEWS, BING, META_AI. */
   taskType: TaskType | string;
   /** Provider-specific body, e.g. `{ prompt, country }` or `{ query, country }`. */
   payload: Record<string, unknown>;
