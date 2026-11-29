@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2]
+
+### Fixed
+
+- `client.states()` sends the `country` query parameter, which the API
+  requires. Before, every call returned 400. The parameter is `"US"` by default. The docstring now names the engines that accept `state`:
+  ChatGPT, Gemini and Bing AI Mode.
+- The client does not retry a `client.monitor.*` request after a read timeout,
+  a dropped connection, a 502 or a 504. In these cases the server can complete
+  the first request and charge for it, so a retry can charge again. The client
+  still retries such a request when the connection did not open, and on a
+  429, 500 or 503. An async task create follows the same rule, except when it
+  has an `idempotencyKey` (for a batch, when each task has one). GET requests
+  keep all retries.
+
+### Changed
+
+- The default request timeout is 320 seconds, up from 300. The server stops a
+  sync request after 5 minutes, and the client now waits for that response.
+
 ## [0.6.1]
 
 ### Changed
