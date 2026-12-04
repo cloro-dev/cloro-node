@@ -1,6 +1,6 @@
 {
   "name": "@cloro-dev/cloro",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Official TypeScript/Node SDK for cloro, the API for AI answers: ChatGPT, Google Search, Google News, Google AI Overview, Google AI Mode, Gemini, Bing Search, Bing AI Mode and Meta AI.",
   "keywords": [
     "cloro",

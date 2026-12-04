@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1]
+
+### Changed
+
+- The README says that the free plan gives up to 3,000 free credits a
+  month: 500 base credits, plus the rewards on the dashboard's "Earn free
+  credits" page.
+
 ## [0.7.0]
 
 ### Added
