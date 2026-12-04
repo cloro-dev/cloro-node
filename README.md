@@ -44,7 +44,7 @@ for (const source of res.result.sources) {
 ```
 
 The API key is read from the `CLORO_API_KEY` environment variable when you don't
-pass `apiKey`. Get a key (and 500 free credits) at
+pass `apiKey`. Get a key (and up to 3,000 free credits a month) at
 [dashboard.cloro.dev](https://dashboard.cloro.dev/).
 
 <details>
