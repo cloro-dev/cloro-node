@@ -78,7 +78,7 @@ await client.monitor.googleNews({ query: "acme corp", country: "US" });
 await client.monitor.bing({ query: "best crm", country: "US" }); // Bing Search
 ```
 
-Pass `include: { ... }` to request extra formats — `markdown`, `html`,
+Pass `include: { ... }` to request extra formats: `markdown`, `html`,
 `searchQueries`, `shopping`, and more, depending on the engine.
 
 Bing AI Mode accepts only `include: { markdown, html }`. The `html` value is a
@@ -245,9 +245,9 @@ await client.states("US"); // the same, with the country given
 
 ## Links
 
-- [cloro.dev](https://cloro.dev) — the hosted SERP + AI answer-engine API
-- [SERP API](https://cloro.dev/serp-api/) — the Google Search endpoint this SDK wraps
-- [Node & TypeScript guide](https://cloro.dev/integrations/javascript/) — quickstart, recipes, and production patterns
+- [cloro.dev](https://cloro.dev): the hosted SERP + AI answer-engine API
+- [SERP API](https://cloro.dev/serp-api/): the Google Search endpoint this SDK wraps
+- [Node & TypeScript guide](https://cloro.dev/integrations/javascript/): quickstart, recipes, and production patterns
 - [Docs](https://cloro.dev/docs) and [API reference (OpenAPI)](https://cloro.dev/docs/api-reference/openapi.json)
 - [Pricing](https://cloro.dev/pricing/) · [Dashboard](https://dashboard.cloro.dev/)
 - Python SDK: [cloro](https://github.com/cloro-dev/cloro-python)
