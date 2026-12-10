@@ -1,16 +1,16 @@
 # cloro TypeScript / Node SDK
 
-The official JS SDK for [**cloro**](https://cloro.dev), for TypeScript and Node.
+The official JS SDK for [**cloro**](https://cloro.com), for TypeScript and Node.
 cloro is the API for AI answers. It returns real-time, structured JSON from nine
 engines: ChatGPT, Google Search, Google News, Google AI Overview, Google AI Mode,
 Gemini, Bing Search, Bing AI Mode (Copilot Search in Bing) and Meta AI.
 
 cloro also has an official Python SDK,
 [`cloro` on PyPI](https://pypi.org/project/cloro/), and a hosted
-[MCP server for Claude, Cursor and ChatGPT](https://cloro.dev/integrations/mcp/),
+[MCP server for Claude, Cursor and ChatGPT](https://cloro.com/integrations/mcp/),
 so an AI agent can call the same endpoints as tools.
 
-Use the SDK, or [just `curl` it](https://cloro.dev/docs): same clean response
+Use the SDK, or [just `curl` it](https://cloro.com/docs): same clean response
 either way. The SDK adds typed methods, sensible retries, and a polling helper
 for the async task queue so you don't hand-roll it. Ships with TypeScript types
 and both ESM and CommonJS builds.
@@ -45,7 +45,7 @@ for (const source of res.result.sources) {
 
 The API key is read from the `CLORO_API_KEY` environment variable when you don't
 pass `apiKey`. Get a key (and up to 3,000 free credits a month) at
-[dashboard.cloro.dev](https://dashboard.cloro.dev/).
+[dashboard.cloro.com](https://dashboard.cloro.com/).
 
 <details>
 <summary>CommonJS</summary>
@@ -245,11 +245,11 @@ await client.states("US"); // the same, with the country given
 
 ## Links
 
-- [cloro.dev](https://cloro.dev): the hosted SERP + AI answer-engine API
-- [SERP API](https://cloro.dev/serp-api/): the Google Search endpoint this SDK wraps
-- [Node & TypeScript guide](https://cloro.dev/integrations/javascript/): quickstart, recipes, and production patterns
-- [Docs](https://cloro.dev/docs) and [API reference (OpenAPI)](https://cloro.dev/docs/api-reference/openapi.json)
-- [Pricing](https://cloro.dev/pricing/) · [Dashboard](https://dashboard.cloro.dev/)
+- [cloro.com](https://cloro.com): the hosted SERP + AI answer-engine API
+- [SERP API](https://cloro.com/serp-api/): the Google Search endpoint this SDK wraps
+- [Node & TypeScript guide](https://cloro.com/integrations/javascript/): quickstart, recipes, and production patterns
+- [Docs](https://cloro.com/docs) and [API reference (OpenAPI)](https://cloro.com/docs/api-reference/openapi.json)
+- [Pricing](https://cloro.com/pricing/) · [Dashboard](https://dashboard.cloro.com/)
 - Python SDK: [cloro](https://github.com/cloro-dev/cloro-python)
 
 ## License
