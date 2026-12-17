@@ -90,6 +90,28 @@ describe("Cloro client", () => {
     expect(seenUrl.endsWith("/v1/monitor/google")).toBe(true);
   });
 
+  it("sends infiniteScroll in the google body", async () => {
+    let body: unknown;
+    const client = makeClient((_url, init) => {
+      body = JSON.parse(init.body as string);
+      return json(200, { success: true, result: {} });
+    });
+    await client.monitor.google({
+      query: "best crm",
+      country: "US",
+      device: "mobile",
+      pages: 10,
+      infiniteScroll: true,
+    });
+    expect(body).toEqual({
+      query: "best crm",
+      country: "US",
+      device: "mobile",
+      pages: 10,
+      infiniteScroll: true,
+    });
+  });
+
   it("sends monitor.bingAimode to the Bing AI Mode endpoint", async () => {
     const seen: Record<string, unknown> = {};
     const client = makeClient((url, init) => {
