@@ -41,7 +41,21 @@ export interface GoogleParams {
   location?: string;
   uule?: string;
   device?: string;
+  /**
+   * Number of results pages. Without `infiniteScroll`, 1 to 3 on every device:
+   * Google asks for sign-in on page 4 and later, so a request past result 30
+   * returns a 400. With `infiniteScroll` on a phone, 1 to 10. Each page after
+   * the first costs 2 credits.
+   */
   pages?: number;
+  /**
+   * Phones only (`device` `"mobile"`, `"ios"` or `"android"`; `"desktop"`
+   * returns a 400). Loads pages 2 to `pages` below page 1 and returns them as
+   * one page: every result has `page` 1, and `position` counts on from 1. Use
+   * it to get results past page 3. It costs the same as the same number of
+   * `pages`. Default `false`.
+   */
+  infiniteScroll?: boolean;
   include?: IncludeOptions;
   [key: string]: unknown;
 }
